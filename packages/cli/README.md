@@ -39,3 +39,12 @@ Add `/* baroxy-ignore */` to a line to skip it. Pass `--take 1` for another pres
   with:
     paths: src
 ```
+
+### AI review (optional)
+
+```bash
+npx @baroxy/cli review src/Hero.tsx --yes-send-code
+```
+
+Catches what rules can't, like generic hero copy or a three-card feature grid. It sends the file's text to
+baroxy.xyz and an AI model, so it needs `--yes-send-code` and shouldn't be used on files containing secrets.

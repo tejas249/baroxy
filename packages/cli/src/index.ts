@@ -20,6 +20,8 @@ const HELP = `baroxy: lock your project's design identity for AI coding agents
 Usage
   npx @baroxy/cli [generate] [options]   Generate a Design DNA and write it to ./design-dna
   npx @baroxy/cli check [paths...]       Fail if code drifts from the Design DNA
+  npx @baroxy/cli review <file> --yes-send-code
+                                         AI review of one file (sends its text to baroxy.xyz)
 
 Generate options
   --name <text>  --industry <text>  --audience <text>  --mood "a, b"  --references "A, B"
@@ -151,10 +153,57 @@ async function runCheck(argv: string[]) {
   if (errors.length && !values["warn-only"]) process.exit(1);
 }
 
+async function runReview(argv: string[]) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: { "yes-send-code": { type: "boolean" }, dna: { type: "string" }, url: { type: "string" } },
+    allowPositionals: true,
+    strict: false,
+  });
+  const file = positionals[0];
+  if (!file) {
+    console.error("Usage: baroxy review <file> --yes-send-code");
+    process.exit(2);
+  }
+  if (!values["yes-send-code"]) {
+    console.error("This sends the file's text to baroxy.xyz and an AI model for review. Re-run with --yes-send-code to confirm. Do not use it on files containing secrets.");
+    process.exit(2);
+  }
+  const code = await readFile(path.resolve(process.cwd(), file), "utf8").catch(() => null);
+  if (code === null) {
+    console.error(`Could not read ${file}`);
+    process.exit(2);
+  }
+  // Include the project's brief when a Design DNA exists, so the review checks against it.
+  let brief: Record<string, unknown> = {};
+  try {
+    const dna = JSON.parse(await readFile(path.resolve(process.cwd(), (values.dna as string) || "design-dna/design-dna.json"), "utf8")) as DesignDNA;
+    brief = { ...dna.brief };
+  } catch {
+    /* no DNA yet: general review */
+  }
+  const base = ((values.url as string) || "https://baroxy.xyz").replace(/\/+$/, "");
+  const res = await fetch(`${base}/api/ai`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "review", code: code.slice(0, 8000), ...brief }),
+  });
+  const data = (await res.json().catch(() => null)) as { findings?: { line: number | null; issue: string; fix: string }[]; error?: string } | null;
+  if (!res.ok || !data?.findings) {
+    console.error(data?.error ?? `Review failed (${res.status})`);
+    process.exit(1);
+  }
+  if (code.length > 8000) console.log("Note: only the first 8,000 characters were reviewed.");
+  if (data.findings.length === 0) return console.log("No design issues found.");
+  for (const f of data.findings) console.log(`${file}${f.line ? `:${f.line}` : ""}  ${f.issue}\n    -> ${f.fix}`);
+  process.exit(1);
+}
+
 async function main() {
   const [first, ...rest] = process.argv.slice(2);
   if (first === "-h" || first === "--help" || first === "help") return console.log(HELP);
   if (first === "check") return runCheck(rest);
+  if (first === "review") return runReview(rest);
   if (first === "generate" || first === "init") return runGenerate(rest);
   return runGenerate(first === undefined ? [] : [first, ...rest]);
 }

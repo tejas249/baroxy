@@ -32,6 +32,13 @@ export default function PrivacyPage() {
           generating, downloading and sharing) without identifying you. Our host keeps standard request logs, including
           IP addresses, for security and rate limiting.
         </p>
+        <h2>AI features</h2>
+        <p>
+          When AI features are enabled, text you submit to them (a project description, a refinement instruction, or code
+          you paste for review) is sent through Vercel AI Gateway to a language model provider to produce the answer.
+          We don&apos;t store that text. How the model provider handles it is governed by their own terms, so don&apos;t paste secrets or confidential code.
+          The design itself is always produced by our own deterministic generator, not by the model.
+        </p>
         <h2>Third parties</h2>
         <p>
           Generated previews load fonts from Google Fonts, which means your browser contacts Google when a preview is

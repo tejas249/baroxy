@@ -39,7 +39,7 @@ export function ColorTweaks({
   return (
     <div className="block tweaks">
       <h3 className="block-title">
-        <span>08</span>Make it yours
+        <span>09</span>Make it yours
       </h3>
       <p className="preview-caption">
         Adjust the brand colors and every download updates to match. Text and surfaces stay as designed.

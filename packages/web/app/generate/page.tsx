@@ -23,6 +23,8 @@ import { DnaPreview, type GenerateResult } from "../components/DnaPreview";
 import { DesignSample } from "../components/DesignSample";
 import { ShareLink } from "../components/ShareLink";
 import { ColorTweaks } from "../components/ColorTweaks";
+import { AiTools } from "../components/AiTools";
+import { aiStatus, callAi } from "../../lib/aiClient";
 
 type FieldKey = "name" | "industry" | "audience" | "mood" | "references";
 type Phase = "ask" | "review" | "building" | "ready" | "full";
@@ -168,6 +170,10 @@ export default function GeneratePage() {
   const [variant, setVariant] = useState(0);
   const [original, setOriginal] = useState<GenerateResult | null>(null);
   const [recent, setRecent] = useState<RecentDesign[]>([]);
+  const [aiOn, setAiOn] = useState(false);
+  const [sentence, setSentence] = useState("");
+  const [parsing, setParsing] = useState(false);
+  const [parseError, setParseError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<"yes" | "no" | null>(null);
 
   const [shareUrl, setShareUrl] = useState<string | null>(null);
@@ -197,6 +203,9 @@ export default function GeneratePage() {
   const filledCount = STEPS.filter((c) => values[c.key].trim()).length;
 
   useEffect(() => setRecent(loadRecent()), []);
+  useEffect(() => {
+    aiStatus().then(setAiOn);
+  }, []);
 
   useEffect(() => {
     if (phase === "ask") inputRef.current?.focus();
@@ -290,6 +299,39 @@ export default function GeneratePage() {
       return;
     }
     startBuild();
+  }
+
+  async function fillFromSentence() {
+    setParsing(true);
+    setParseError(null);
+    try {
+      const { brief } = await callAi<{ brief: { name: string; industry: string; audience: string; mood: string[]; references?: string[] } }>({
+        action: "parse",
+        text: sentence,
+      });
+      setName(brief.name);
+      setIndustry(brief.industry);
+      setAudience(brief.audience);
+      setMood(brief.mood.join(", "));
+      setReferences((brief.references ?? []).join(", "));
+      setVariant(0);
+      track("ai_parse");
+      goTo(REVIEW);
+    } catch (err) {
+      setParseError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  function applyRefined(r: { brief: { mood: string[]; references?: string[]; variant?: number }; dna: GenerateResult["dna"]; markdown: string; css: string; tailwind: string }) {
+    const next: GenerateResult = { dna: r.dna, markdown: r.markdown, css: r.css, tailwind: r.tailwind };
+    setMood(r.brief.mood.join(", "));
+    setReferences((r.brief.references ?? []).join(", "));
+    setVariant(r.brief.variant ?? 0);
+    setResult(next);
+    setOriginal(next);
+    setShareUrl(null);
   }
 
   function openRecent(r: RecentDesign) {
@@ -419,6 +461,26 @@ export default function GeneratePage() {
                     aria-label={cur.title}
                     autoComplete="off"
                   />
+                  {step === 0 && aiOn && (
+                    <div className="quick-ai">
+                      <label htmlFor="sentence">Or describe it in a sentence</label>
+                      <div className="quick-ai-row">
+                        <textarea
+                          id="sentence"
+                          rows={2}
+                          maxLength={400}
+                          value={sentence}
+                          onChange={(e) => setSentence(e.target.value)}
+                          placeholder="A budgeting app for freelancers, calm but not boring"
+                        />
+                        <button type="button" disabled={parsing || sentence.trim().length < 8} onClick={fillFromSentence}>
+                          {parsing ? <CircleNotch size={14} weight="bold" className="spin" /> : <Sparkle size={14} weight="duotone" />}
+                          Fill in my brief
+                        </button>
+                      </div>
+                      {parseError && <p className="error" role="alert">{parseError}</p>}
+                    </div>
+                  )}
                   {step === 0 && recent.length > 0 && (
                     <div className="recent" aria-label="Recent designs">
                       <p>Pick up where you left off</p>
@@ -666,6 +728,9 @@ export default function GeneratePage() {
           </div>
 
           <DnaPreview result={result}>
+            {aiOn && (
+              <AiTools brief={{ name, industry, audience, mood, references, variant }} onRefined={applyRefined} />
+            )}
             {original && <ColorTweaks result={result} original={original} onChange={setResult} />}
             <div className="share-block">
               {!shareUrl && (

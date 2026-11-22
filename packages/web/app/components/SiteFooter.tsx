@@ -60,6 +60,9 @@ export default function SiteFooter() {
                 <Link href="/showcase">
                   <ImagesSquare size={16} weight="duotone" /> Showcase
                 </Link>
+                <Link href="/review">
+                  <Sparkle size={16} weight="duotone" /> AI design review
+                </Link>
                 <Link href="/guides">
                   <ListNumbers size={16} weight="duotone" /> Guides
                 </Link>

@@ -3527,3 +3527,24 @@ body {
 .ba-grid .ba-frame { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
 .ba-grid { margin-bottom: 40px; }
 .ba-grid + .section-sub { margin-top: 0; position: relative; }
+.ai-row { display: flex; gap: 8px; margin: 0 0 10px; }
+.ai-row input, .review textarea, .review-brief input, .quick-ai textarea { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; }
+.ai-row button, .ai-actions button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ai-row button:disabled, .ai-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+.ai-explain { margin: 14px 0 0; line-height: 1.6; }
+.ai-copy { display: grid; gap: 10px; margin: 14px 0 0; }
+.ai-copy dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.65; }
+.ai-copy dd { margin: 2px 0 0; }
+.review { display: grid; gap: 14px; max-width: 760px; }
+.review textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+.review-label { font-weight: 600; }
+.review-brief { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+.findings { display: grid; gap: 12px; padding-left: 1.2em; }
+.findings li span { display: block; margin-top: 4px; opacity: 0.8; }
+.quick-ai { margin: 0 0 22px; padding: 18px; border: 1px dashed var(--border); border-radius: var(--radius-md); }
+.quick-ai label { display: block; margin-bottom: 8px; font-weight: 600; }
+.quick-ai-row { display: flex; gap: 8px; align-items: flex-start; }
+.quick-ai textarea { resize: vertical; }
+.quick-ai button { display: inline-flex; align-items: center; gap: 6px; padding: 12px 16px; border: 0; border-radius: var(--radius-sm); background: var(--text); color: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
+.quick-ai button:disabled { opacity: 0.5; cursor: not-allowed; }
