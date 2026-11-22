@@ -5,10 +5,12 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "baroxy-mcp": "./dist/index.js"
+    "baroxy-mcp": "dist/index.js"
   },
   "main": "./dist/index.js",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tejas249/baroxy.git",

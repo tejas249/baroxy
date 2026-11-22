@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "baroxy": "./dist/index.js"
+    "baroxy": "dist/index.js"
   },
   "main": "./dist/index.js",
   "files": [
