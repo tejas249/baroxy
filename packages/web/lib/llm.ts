@@ -6,7 +6,8 @@ import type { DesignDNA } from "@baroxy/core";
 
 const GATEWAY_URL = process.env.AI_GATEWAY_URL ?? "https://ai-gateway.vercel.sh/v1/chat/completions";
 export const AI_MODEL = process.env.AI_MODEL ?? "anthropic/claude-haiku-5.5";
-const TIMEOUT_MS = 20_000;
+const TIMEOUT_MS = 30_000;
+const REASONING_HEADROOM = 1500;
 
 function apiKey(): string | undefined {
   return process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || undefined;
@@ -35,8 +36,11 @@ export async function callModel(system: string, user: string, maxTokens = 600): 
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model: AI_MODEL,
-        max_tokens: maxTokens,
+        // Reasoning models spend part of the budget "thinking" before they answer; without headroom
+        // the visible answer comes back empty or cut off mid-JSON.
+        max_tokens: maxTokens + REASONING_HEADROOM,
         temperature: 0.4,
+        ...(process.env.AI_REASONING_EFFORT ? { reasoning_effort: process.env.AI_REASONING_EFFORT } : {}),
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },

@@ -21,7 +21,8 @@ import {
 // (AI Gateway budgets) -- these just stop a casual loop.
 const LIMIT = 8;
 const WINDOW_MS = 60_000;
-const DAILY_CAP = 800;
+// Free provider tiers allow roughly 1,000 requests/day, so stay below that unless raised via env.
+const DAILY_CAP = Number.parseInt(process.env.AI_DAILY_CAP ?? "", 10) || 400;
 let day = new Date().toDateString();
 let used = 0;
 

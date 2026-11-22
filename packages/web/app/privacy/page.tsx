@@ -35,7 +35,7 @@ export default function PrivacyPage() {
         <h2>AI features</h2>
         <p>
           When AI features are enabled, text you submit to them (a project description, a refinement instruction, or code
-          you paste for review) is sent through Vercel AI Gateway to a language model provider to produce the answer.
+          you paste for review) is sent to a language model provider (currently Groq) to produce the answer.
           We don&apos;t store that text. How the model provider handles it is governed by their own terms, so don&apos;t paste secrets or confidential code.
           The design itself is always produced by our own deterministic generator, not by the model.
         </p>
