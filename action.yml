@@ -1,0 +1,36 @@
+name: Baroxy design check
+description: Fail the build when code drifts from your Baroxy Design DNA (off-palette colors, default AI fonts, purple gradients).
+author: Baroxy
+branding:
+  icon: check-circle
+  color: gray-dark
+inputs:
+  paths:
+    description: Space-separated files or folders to scan
+    default: "."
+  dna:
+    description: Path to design-dna.json
+    default: design-dna/design-dna.json
+  warn-only:
+    description: Report problems but never fail the job
+    default: "false"
+  cli-version:
+    description: Version of @baroxy/cli to run
+    default: latest
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - shell: bash
+      env:
+        BAROXY_PATHS: ${{ inputs.paths }}
+        BAROXY_DNA: ${{ inputs.dna }}
+        BAROXY_WARN_ONLY: ${{ inputs.warn-only }}
+        BAROXY_VERSION: ${{ inputs.cli-version }}
+      run: |
+        args=(--dna "$BAROXY_DNA")
+        if [ "$BAROXY_WARN_ONLY" = "true" ]; then args+=(--warn-only); fi
+        # shellcheck disable=SC2086
+        npx --yes "@baroxy/cli@${BAROXY_VERSION}" check $BAROXY_PATHS "${args[@]}"

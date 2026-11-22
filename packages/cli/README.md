@@ -16,3 +16,26 @@ Run without flags in an interactive terminal and it will prompt you instead. Eit
 The same inputs always produce the same output for a given `@baroxy/cli`/`@baroxy/core` version — nothing here is random per run. If you need a brief to keep producing the exact result you built against, pin that version instead of relying on `npx` fetching latest; see [`@baroxy/core`'s CHANGELOG](https://github.com/tejas249/baroxy/blob/main/packages/core/CHANGELOG.md) for the determinism policy. Every run also writes the core version into `design-dna.json` and the top of `STYLE_CONTRACT.md`.
 
 Source: [github.com/tejas249/baroxy](https://github.com/tejas249/baroxy)
+
+
+## Keep your agent on-brand
+
+Generate once, then guard it:
+
+```bash
+npx @baroxy/cli --name Acme --industry fintech --audience founders --mood bold
+npx @baroxy/cli check            # exits 1 on off-palette colors, default AI fonts, purple gradients
+```
+
+`generate` also adds a short block to `CLAUDE.md` / `AGENTS.md` (creating `CLAUDE.md` if neither exists) so
+your agent reads the contract every session. Re-running it refreshes that block instead of duplicating it.
+Add `/* baroxy-ignore */` to a line to skip it. Pass `--take 1` for another preset for the same brief.
+
+### In CI
+
+```yaml
+- uses: actions/checkout@v4
+- uses: tejas249/baroxy@main
+  with:
+    paths: src
+```

@@ -15,7 +15,9 @@ import { Reveal } from "./components/Reveal";
 import Moodboard from "./components/Moodboard";
 import SpotlightCard from "./components/SpotlightCard";
 import CountUp from "./components/CountUp";
-import { DESIGN_PRESETS, SIGNATURE_DETAILS, ANTI_PATTERNS } from "@baroxy/core";
+import { DESIGN_PRESETS, SIGNATURE_DETAILS, ANTI_PATTERNS, generateDesignDNA } from "@baroxy/core";
+import type { ColorSystem, FontPairing, MotionSystem, SpacingSystem } from "@baroxy/core";
+import { DesignSample } from "./components/DesignSample";
 import {
   FontIllus,
   GradientIllus,
@@ -26,6 +28,27 @@ import {
 } from "./components/Illustrations";
 import { Terminal, Cmd, Out, WebMock } from "./components/ProductMocks";
 import { SITE_URL, SITE_NAME, REPO_URL, DESCRIPTION, FAQS, STEPS as JSON_STEPS } from "../lib/site";
+
+const INTER = "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap";
+const DEFAULT_AI: { colors: ColorSystem; typography: FontPairing; spacing: SpacingSystem; motion: MotionSystem } = {
+  colors: {
+    baseHue: 239, harmony: "preset", mode: "light",
+    background: "#ffffff", surface: "#f8fafc", text: "#0f172a", muted: "#64748b", border: "#e2e8f0",
+    primary: "#6366f1", onPrimary: "#ffffff", secondary: "#8b5cf6", accent: "#a855f7",
+    neutral: ["#f8fafc", "#f1f5f9", "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b", "#475569", "#334155", "#1e293b", "#0f172a"],
+    success: "#22c55e", warning: "#f59e0b", danger: "#ef4444",
+  },
+  typography: {
+    name: "Default",
+    heading: { family: "Inter", weights: [600, 700], googleFontUrl: INTER },
+    body: { family: "Inter", weights: [400, 500], googleFontUrl: INTER },
+    personality: "generic",
+  },
+  spacing: { name: "Default", scale: [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4], radius: { sm: "8px", md: "12px", lg: "12px", full: "9999px" } },
+  motion: { name: "Default", easing: "ease", durations: { fast: "150ms", base: "200ms", slow: "300ms" } },
+};
+// Fixed brief, so the "after" sample is the same on every build.
+const AFTER = generateDesignDNA({ name: "Northwind", industry: "fintech", audience: "founders", mood: ["calm", "trustworthy"], references: [] });
 
 const HEADLINE = "Stop your AI-coded app from looking like".split(" ");
 const HEADLINE_EM = ["everyone", "else's."];
@@ -241,26 +264,27 @@ export default function HomePage() {
             <p className="section-kicker">Before and after</p>
             <h2>The same prompt, with and without a Design DNA.</h2>
           </Reveal>
-          <div className="compare">
-            <div>
-              <h3>Without Baroxy</h3>
-              <ul>
-                <li>Inter on everything, weights chosen at random</li>
-                <li>Indigo-to-violet gradient hero</li>
-                <li>Rounded-xl cards with soft shadows, three in a row</li>
-                <li>Colors and radius drift from screen to screen</li>
-              </ul>
-            </div>
-            <div className="after">
-              <h3>With a locked Design DNA</h3>
-              <ul>
-                <li>A specific type pairing chosen for the brief</li>
-                <li>A palette with real background, surface and text roles</li>
-                <li>One radius scale and one motion personality, everywhere</li>
-                <li>Mandatory signature details and a list of tells to avoid</li>
-              </ul>
-            </div>
+          <div className="ba-grid">
+            <figure>
+              <div className="ba-frame">
+                <DesignSample name="Northwind" colors={DEFAULT_AI.colors} typography={DEFAULT_AI.typography} spacing={DEFAULT_AI.spacing} motion={DEFAULT_AI.motion} />
+              </div>
+              <figcaption>
+                <strong>Default AI output.</strong> Inter, indigo-to-violet accents, one 12px radius everywhere.
+              </figcaption>
+            </figure>
+            <figure>
+              <div className="ba-frame">
+                <DesignSample name="Northwind" colors={AFTER.colors} typography={AFTER.typography} spacing={AFTER.spacing} motion={AFTER.motion} />
+              </div>
+              <figcaption>
+                <strong>With a Design DNA</strong> ({AFTER.preset.name}). {AFTER.typography.heading.family} + {AFTER.typography.body.family}, a real palette, its own radius.
+              </figcaption>
+            </figure>
           </div>
+          <p className="section-sub">
+            Illustrative: the same product-page template rendered with typical default tokens and with a generated Design DNA.
+          </p>
           <p className="section-sub">
             <Link href="/generate">Generate yours</Link> and watch it render live with your own tokens.
           </p>

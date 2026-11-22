@@ -22,6 +22,7 @@ import {
 import { DnaPreview, type GenerateResult } from "../components/DnaPreview";
 import { DesignSample } from "../components/DesignSample";
 import { ShareLink } from "../components/ShareLink";
+import { ColorTweaks } from "../components/ColorTweaks";
 
 type FieldKey = "name" | "industry" | "audience" | "mood" | "references";
 type Phase = "ask" | "review" | "building" | "ready" | "full";
@@ -99,7 +100,7 @@ const BUILD_STAGES = [
   "Setting spacing and motion",
   "Locking signature details",
 ];
-const BUILD_MS = 4800;
+const BUILD_MS = 1400;
 const SHUFFLE = ["#6b1d3a", "#e0a085", "#2f6b57", "#c9a24d", "#0b5d7a", "#d9541e", "#c4456a", "#2563a8", "#8c2f2f", "#6c7a6b"];
 
 function splitList(v: string) {
@@ -120,6 +121,37 @@ async function readError(res: Response): Promise<string> {
   return data?.error || `Request failed (${res.status})`;
 }
 
+interface RecentDesign {
+  name: string;
+  industry: string;
+  audience: string;
+  mood: string;
+  references: string;
+  variant: number;
+  colors: [string, string, string];
+}
+
+const RECENT_KEY = "baroxy.recent";
+
+function loadRecent(): RecentDesign[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((r) => r && typeof r.name === "string").slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(entry: RecentDesign): RecentDesign[] {
+  const next = [entry, ...loadRecent().filter((r) => !(r.name === entry.name && r.variant === entry.variant && r.industry === entry.industry))].slice(0, 6);
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    /* storage unavailable (private mode): recents simply won't persist */
+  }
+  return next;
+}
+
 export default function GeneratePage() {
   const [name, setName] = useState("");
   const [industry, setIndustry] = useState("");
@@ -134,6 +166,8 @@ export default function GeneratePage() {
   const [result, setResult] = useState<GenerateResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [variant, setVariant] = useState(0);
+  const [original, setOriginal] = useState<GenerateResult | null>(null);
+  const [recent, setRecent] = useState<RecentDesign[]>([]);
   const [feedback, setFeedback] = useState<"yes" | "no" | null>(null);
 
   const [shareUrl, setShareUrl] = useState<string | null>(null);
@@ -161,6 +195,8 @@ export default function GeneratePage() {
   // Progress: each answered step is worth a fifth; typing in the current one counts as partway.
   const progress = phase === "ask" ? Math.round(((step + (curFilled ? 0.6 : 0)) / REVIEW) * 100) : 100;
   const filledCount = STEPS.filter((c) => values[c.key].trim()).length;
+
+  useEffect(() => setRecent(loadRecent()), []);
 
   useEffect(() => {
     if (phase === "ask") inputRef.current?.focus();
@@ -198,7 +234,7 @@ export default function GeneratePage() {
       : curVal.trim().toLowerCase() === chip.toLowerCase();
   }
 
-  async function startBuild(nextVariant = variant) {
+  async function startBuild(nextVariant = variant, brief = { name, industry, audience, mood, references }) {
     setError(null);
     setFeedback(null);
     setShareUrl(null);
@@ -215,7 +251,7 @@ export default function GeneratePage() {
       const request = fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, industry, audience, mood, references, variant: nextVariant }),
+        body: JSON.stringify({ ...brief, variant: nextVariant }),
       }).then(async (res) => {
         if (!res.ok) throw new Error(await readError(res));
         return (await res.json()) as GenerateResult;
@@ -225,6 +261,14 @@ export default function GeneratePage() {
       clearInterval(ticker);
       setBuildPct(100);
       setResult(data);
+      setOriginal(data);
+      setRecent(
+        saveRecent({
+          ...brief,
+          variant: nextVariant,
+          colors: [data.dna.colors.primary, data.dna.colors.secondary, data.dna.colors.accent],
+        })
+      );
       track("generate", { industry, typography: data.dna.typography.name });
       setTimeout(() => setPhase("ready"), 450);
     } catch (err) {
@@ -246,6 +290,17 @@ export default function GeneratePage() {
       return;
     }
     startBuild();
+  }
+
+  function openRecent(r: RecentDesign) {
+    setName(r.name);
+    setIndustry(r.industry);
+    setAudience(r.audience);
+    setMood(r.mood);
+    setReferences(r.references);
+    setVariant(r.variant);
+    track("open_recent");
+    startBuild(r.variant, { name: r.name, industry: r.industry, audience: r.audience, mood: r.mood, references: r.references });
   }
 
   function tryAnotherTake() {
@@ -364,6 +419,23 @@ export default function GeneratePage() {
                     aria-label={cur.title}
                     autoComplete="off"
                   />
+                  {step === 0 && recent.length > 0 && (
+                    <div className="recent" aria-label="Recent designs">
+                      <p>Pick up where you left off</p>
+                      <div className="chip-row">
+                        {recent.map((r) => (
+                          <button type="button" key={`${r.name}-${r.variant}-${r.industry}`} className="chip" onClick={() => openRecent(r)}>
+                            <span className="recent-dots" aria-hidden="true">
+                              {r.colors.map((c) => (
+                                <i key={c} style={{ background: c }} />
+                              ))}
+                            </span>
+                            {r.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {cur.chips.length > 0 && (
                     <div className="chip-row">
                       {cur.chips.map((chip) => (
@@ -409,6 +481,11 @@ export default function GeneratePage() {
                   <span />
                 )}
                 <div className="wiz-actions-right">
+                  {cur && step >= 1 && name.trim() && industry.trim() && (
+                    <button type="button" className="wiz-skip" onClick={() => startBuild()}>
+                      Generate now
+                    </button>
+                  )}
                   {cur && !cur.required && (
                     <button type="button" className="wiz-skip" onClick={() => goTo(step + 1)}>
                       Skip
@@ -589,6 +666,7 @@ export default function GeneratePage() {
           </div>
 
           <DnaPreview result={result}>
+            {original && <ColorTweaks result={result} original={original} onChange={setResult} />}
             <div className="share-block">
               {!shareUrl && (
                 <>

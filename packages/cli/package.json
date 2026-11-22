@@ -1,6 +1,6 @@
 {
   "name": "@baroxy/cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "CLI for generating a Baroxy Design DNA and writing it into your project.",
   "license": "MIT",
   "type": "module",
@@ -8,7 +8,9 @@
     "baroxy": "./dist/index.js"
   },
   "main": "./dist/index.js",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tejas249/baroxy.git",
@@ -21,13 +23,15 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@baroxy/core": "^0.4.0"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
-    "@types/node": "^22.10.2"
+    "@types/node": "^22.10.2",
+    "vitest": "^5.1.0"
   }
 }

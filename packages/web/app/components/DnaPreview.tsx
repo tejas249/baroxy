@@ -5,7 +5,7 @@ import { DownloadSimple, FileZip, Copy, Check, Moon, Sun } from "@phosphor-icons
 import { track } from "@vercel/analytics";
 import type { DesignDNA } from "@baroxy/core";
 import { DesignSample } from "./DesignSample";
-import { buildZip, deriveAlternateColors, exportFiles, toAgentRules, toFigmaTokens, toShadcnTheme } from "../../lib/exports";
+import { buildZip, contrastRatio, deriveAlternateColors, exportFiles, toAgentRules, toFigmaTokens, toShadcnTheme } from "../../lib/exports";
 
 export interface GenerateResult {
   dna: DesignDNA;
@@ -121,6 +121,24 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
             </div>
           ))}
         </div>
+        <ul className="contrast-list" aria-label="Contrast checks">
+          {[
+            { label: "Text on background", fg: colors.text, bg: colors.background, min: 4.5 },
+            { label: "Muted text on background", fg: colors.muted, bg: colors.background, min: 4.5 },
+            { label: "Button text on primary", fg: colors.onPrimary, bg: colors.primary, min: 4.5 },
+            { label: "Primary on background", fg: colors.primary, bg: colors.background, min: 3 },
+          ].map((c) => {
+            const ratio = contrastRatio(c.fg, c.bg);
+            const pass = ratio >= c.min;
+            return (
+              <li key={c.label} className={pass ? "ok" : "warn"}>
+                <span>{c.label}</span>
+                <strong>{ratio.toFixed(1)}:1</strong>
+                <em>{pass ? "Passes AA" : `Below AA (${c.min}:1)`}</em>
+              </li>
+            );
+          })}
+        </ul>
         <div className="neutral-row">
           {colors.neutral.map((c, i) => (
             <div key={i} className="neutral-chip" style={{ background: c }} title={c} />
@@ -214,6 +232,9 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
           {copiedRules ? <Check size={14} weight="bold" /> : <Copy size={14} weight="duotone" />}
           {copiedRules ? "Copied!" : "Copy rules"}
         </button>
+        <p className="preview-caption">
+          Badge for your README: <code>[![Designed with Baroxy](https://img.shields.io/badge/design-Baroxy-black)](https://baroxy.xyz)</code>
+        </p>
       </div>
 
       {children}
