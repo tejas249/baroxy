@@ -3,8 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { DownloadSimple, FileZip, Copy, Check, Moon, Sun } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
-import type { DesignDNA } from "@baroxy/core";
+import { deriveTokens, TONAL_STEPS, toComponentCSS, type DesignDNA } from "@baroxy/core";
 import { DesignSample } from "./DesignSample";
+import { LayoutShowcase } from "./LayoutShowcase";
 import { buildZip, contrastRatio, deriveAlternateColors, exportFiles, toAgentRules, toFigmaTokens, toShadcnTheme } from "../../lib/exports";
 
 export interface GenerateResult {
@@ -52,6 +53,9 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
   const [altCanvas, setAltCanvas] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
   const sampleColors = altCanvas ? deriveAlternateColors(colors) : colors;
+  const showcaseDna: DesignDNA = altCanvas && dna.tokens
+    ? { ...dna, colors: sampleColors, tokens: deriveTokens(sampleColors, dna.tokens.surface.style, dna.spacing, dna.typography) }
+    : dna;
   const otherMode = colors.mode === "light" ? "dark" : "light";
   const fontLinks = Array.from(new Set([dna.typography.heading.googleFontUrl, dna.typography.body.googleFontUrl]));
 
@@ -178,6 +182,57 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
         </ul>
       </div>
 
+      {dna.tokens && (
+        <>
+          <div className="block">
+            <BlockTitle n="07">Tonal scales</BlockTitle>
+            <p className="preview-caption">Eleven even steps per brand colour, generated in OKLCH. Your exact brand colour is kept at its natural step.</p>
+            {(["primary", "secondary", "accent"] as const).map((k) => (
+              <div className="scale-strip" key={k}>
+                <span>{k}</span>
+                <div>
+                  {TONAL_STEPS.map((step) => (
+                    <i key={step} style={{ background: dna.tokens.scales[k][step] }} title={`${k}-${step} ${dna.tokens.scales[k][step]}`} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="block">
+            <BlockTitle n="08">Surface &amp; depth · {dna.tokens.surface.style}</BlockTitle>
+            <p className="preview-caption">{dna.tokens.surface.description}</p>
+            <div className="elev-row" style={{ background: dna.tokens.gradients.mesh, backgroundColor: colors.background }}>
+              {(["sm", "md", "lg", "xl"] as const).map((k) => (
+                <div
+                  key={k}
+                  className="elev-card"
+                  style={{
+                    background: colors.surface,
+                    color: colors.text,
+                    borderRadius: dna.spacing.radius.md,
+                    border: `${dna.tokens.surface.borderWidth} solid ${dna.tokens.surface.style === "brutal" ? colors.text : colors.border}`,
+                    boxShadow: dna.tokens.elevation[k],
+                  }}
+                >
+                  shadow-{k}
+                </div>
+              ))}
+            </div>
+            <div className="grad-row">
+              <div style={{ background: dna.tokens.gradients.brand, color: colors.onPrimary, borderRadius: dna.spacing.radius.md }}>brand gradient</div>
+              <div style={{ background: dna.tokens.gradients.glow, backgroundColor: colors.surface, color: colors.text, borderRadius: dna.spacing.radius.md, border: `1px solid ${colors.border}` }}>glow</div>
+            </div>
+          </div>
+
+          <div className="block">
+            <BlockTitle n="09">Real layouts</BlockTitle>
+            <p className="preview-caption">Your tokens on the screens people actually build. Toggle the canvas above to see the {otherMode} counterpart.</p>
+            <LayoutShowcase dna={showcaseDna} />
+          </div>
+        </>
+      )}
+
       <div className="downloads">
         <button
           className="downloads-all"
@@ -194,6 +249,9 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
         <button onClick={() => download("tokens.css", result.css)}>
           <DownloadSimple size={16} weight="bold" /> tokens.css
         </button>
+        <button onClick={() => download("components.css", toComponentCSS(dna), "text/css")}>
+          <DownloadSimple size={16} weight="bold" /> components.css
+        </button>
         <button onClick={() => download("tailwind.tokens.js", result.tailwind)}>
           <DownloadSimple size={16} weight="bold" /> tailwind.tokens.js
         </button>
@@ -209,7 +267,7 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
       </div>
 
       <div className="block">
-        <BlockTitle n="07">Paste into your agent</BlockTitle>
+        <BlockTitle n="10">Paste into your agent</BlockTitle>
         <p className="preview-caption">
           Add this to <code>CLAUDE.md</code>, <code>AGENTS.md</code> or <code>.cursorrules</code> (also in the zip as{" "}
           <code>AGENT_RULES.md</code>) so every session follows your Design DNA.

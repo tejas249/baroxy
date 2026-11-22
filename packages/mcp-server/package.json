@@ -24,7 +24,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@baroxy/core": "^0.4.0",
+    "@baroxy/core": "^0.5.0",
     "@modelcontextprotocol/sdk": "^1.9.0",
     "zod": "^4.6.7"
   },

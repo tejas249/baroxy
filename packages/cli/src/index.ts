@@ -9,6 +9,7 @@ import {
   toStyleContractMarkdown,
   toCSSVariables,
   toTailwindTokens,
+  toComponentCSS,
   type DesignBrief,
   type DesignDNA,
 } from "@baroxy/core";
@@ -108,6 +109,7 @@ async function runGenerate(argv: string[]) {
   await writeFile(path.join(outDir, "STYLE_CONTRACT.md"), toStyleContractMarkdown(dna), "utf8");
   await writeFile(path.join(outDir, "tokens.css"), toCSSVariables(dna), "utf8");
   await writeFile(path.join(outDir, "tailwind.tokens.js"), toTailwindTokens(dna), "utf8");
+  await writeFile(path.join(outDir, "components.css"), toComponentCSS(dna), "utf8");
   await writeFile(path.join(outDir, "design-dna.json"), JSON.stringify(dna, null, 2), "utf8");
 
   const rel = path.relative(process.cwd(), outDir) || ".";
@@ -115,6 +117,7 @@ async function runGenerate(argv: string[]) {
   console.log(`  - STYLE_CONTRACT.md   binding rules for your agent`);
   console.log(`  - tokens.css          CSS variables (import this in your global stylesheet)`);
   console.log(`  - tailwind.tokens.js  merge into theme.extend in tailwind.config.js`);
+  console.log(`  - components.css      buttons, inputs, cards and badges built on the tokens`);
   console.log(`  - design-dna.json     raw data, seed ${dna.seed}`);
 
   if (!values["no-agent"]) {

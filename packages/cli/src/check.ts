@@ -38,6 +38,12 @@ export function hueOf(hex: string): number {
 export function allowedColors(dna: DesignDNA): Set<string> {
   const c = dna.colors;
   const all = [c.background, c.surface, c.text, c.muted, c.border, c.primary, c.onPrimary, c.secondary, c.accent, c.success, c.warning, c.danger, ...c.neutral, "#ffffff", "#000000"];
+  // Tonal-scale steps and derived states are part of the system, so they are allowed too.
+  const t = dna.tokens;
+  if (t) {
+    for (const scale of Object.values(t.scales)) all.push(...Object.values(scale));
+    all.push(t.states.primaryHover, t.states.primaryActive, t.states.primarySubtle, t.states.secondaryHover, t.states.accentSubtle, t.states.link, t.states.focusRing);
+  }
   return new Set(all.map(normalizeHex));
 }
 

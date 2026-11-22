@@ -3,6 +3,7 @@ import { choosePreset, describeFit } from "./select.js";
 import { SIGNATURE_DETAILS } from "./signatureDetails.js";
 import { ANTI_PATTERNS } from "./antiPatterns.js";
 import { CORE_VERSION } from "./version.js";
+import { deriveTokens } from "./tokens.js";
 import type { DesignBrief, DesignDNA } from "./types.js";
 
 function briefKey(brief: DesignBrief): string {
@@ -36,5 +37,6 @@ export function generateDesignDNA(brief: DesignBrief): DesignDNA {
     motion: preset.motion,
     signatureDetails,
     forbidden: [...ANTI_PATTERNS],
+    tokens: deriveTokens(preset.colors, preset.surface, preset.spacing, preset.typography),
   };
 }

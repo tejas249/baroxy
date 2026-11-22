@@ -1,3 +1,4 @@
+import { toComponentCSS } from "@baroxy/core";
 import type { ColorSystem, DesignDNA } from "@baroxy/core";
 
 // Extra export formats built from a Design DNA, plus a dependency-free zip writer. Everything
@@ -251,6 +252,7 @@ export function exportFiles(result: { dna: DesignDNA; markdown: string; css: str
     { name: "design-dna/STYLE_CONTRACT.md", content: result.markdown },
     { name: "design-dna/tokens.css", content: result.css },
     { name: "design-dna/tailwind.tokens.js", content: result.tailwind },
+    { name: "design-dna/components.css", content: toComponentCSS(result.dna) },
     { name: "design-dna/shadcn-theme.css", content: toShadcnTheme(result.dna) },
     { name: "design-dna/figma-tokens.json", content: toFigmaTokens(result.dna) },
     { name: "design-dna/AGENT_RULES.md", content: toAgentRules(result.dna) },

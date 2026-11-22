@@ -44,6 +44,42 @@ export interface ColorSystem {
   danger: string;
 }
 
+export type SurfaceStyle = "flat" | "soft" | "glass" | "brutal" | "gradient";
+
+export type TonalStep = "50" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900" | "950";
+/** An 11-step tonal scale, lightest to darkest, with the brand colour kept exactly at its natural step. */
+export type TonalScale = Record<TonalStep, string>;
+
+export interface TypeScaleStep {
+  step: string;
+  /** CSS font-size; larger steps are fluid `clamp()` values. */
+  size: string;
+  lineHeight: string;
+  tracking: string;
+}
+
+/** Everything derived from the palette and style: scales, states, depth, gradients and type scale. */
+export interface DesignTokens {
+  scales: { primary: TonalScale; secondary: TonalScale; accent: TonalScale };
+  states: {
+    primaryHover: string;
+    primaryActive: string;
+    primarySubtle: string;
+    primaryRing: string;
+    secondaryHover: string;
+    accentSubtle: string;
+    selection: string;
+    /** Primary tuned to read as text/links on the canvas (>= 4.5:1). */
+    link: string;
+    /** Accent tuned to stay visible as a focus ring on the canvas (>= 3:1). */
+    focusRing: string;
+  };
+  surface: { style: SurfaceStyle; borderWidth: string; blur: string; noise: boolean; description: string };
+  elevation: { none: string; sm: string; md: string; lg: string; xl: string };
+  gradients: { brand: string; subtle: string; glow: string; mesh: string };
+  typeScale: TypeScaleStep[];
+}
+
 export interface SpacingSystem {
   name: string;
   /** rem values */
@@ -69,6 +105,8 @@ export interface DesignPreset {
   typography: FontPairing;
   spacing: SpacingSystem;
   motion: MotionSystem;
+  /** How surfaces are built: flat borders, soft layered shadows, glass, hard offsets or glowing gradients. */
+  surface: SurfaceStyle;
 }
 
 export interface DesignDNA {
@@ -92,4 +130,6 @@ export interface DesignDNA {
   motion: MotionSystem;
   signatureDetails: string[];
   forbidden: string[];
+  /** Derived design tokens (tonal scales, states, elevation, gradients, type scale). Added in core 0.5. */
+  tokens: DesignTokens;
 }

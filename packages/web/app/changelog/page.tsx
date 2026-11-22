@@ -8,6 +8,18 @@ export const metadata: Metadata = {
 
 const ENTRIES = [
   {
+    date: "2026-11-23",
+    title: "A much richer design system (core 0.5)",
+    items: [
+      "Tonal scales: 11 even steps per brand colour, built in OKLCH.",
+      "Surface styles (flat, soft, glass, brutal, gradient) with matching shadows, borders and gradients.",
+      "Real layout previews: landing, dashboard, pricing and sign-in, rendered from your exact tokens.",
+      "components.css, plus fluid type scale, Tailwind scales and shadows in every export.",
+      "12 new presets for current trends; every preset now passes an automated contrast audit.",
+      "Link and focus-ring colors that are guaranteed readable and visible.",
+    ],
+  },
+  {
     date: "2026-11-20",
     title: "Exports, takes and guides",
     items: [

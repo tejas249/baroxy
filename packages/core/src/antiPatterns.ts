@@ -9,6 +9,6 @@ export const ANTI_PATTERNS: readonly string[] = [
   "Do not center every section in a single column with a gradient blob behind the headline — vary the layout.",
   "Do not use a generic spinner (a rotating circle) for loading states — use the assigned motion system and signature details instead.",
   "Do not default button hover states to an opacity change only.",
-  "Do not use the default browser focus ring (blue outline) — use the accent-colored focus ring from the color system.",
+  "Do not use the default browser focus ring (blue outline) — use the Design DNA's focus-ring color token (guaranteed visible on the canvas).",
   "Do not ship a feature-grid section of exactly 3 cards with an icon, a bold title, and one sentence of body text as the only way to present features.",
 ];

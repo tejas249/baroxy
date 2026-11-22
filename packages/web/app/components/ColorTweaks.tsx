@@ -1,6 +1,6 @@
 "use client";
 
-import { generateDesignDNA, toStyleContractMarkdown, toCSSVariables, toTailwindTokens } from "@baroxy/core";
+import { deriveTokens, generateDesignDNA, toStyleContractMarkdown, toCSSVariables, toTailwindTokens } from "@baroxy/core";
 import type { ColorSystem } from "@baroxy/core";
 import { contrastRatio } from "../../lib/exports";
 import type { GenerateResult } from "./DnaPreview";
@@ -22,7 +22,12 @@ function readableOn(bg: string): string {
 export function applyColors(result: GenerateResult, patch: Partial<Pick<ColorSystem, Key>>): GenerateResult {
   const colors: ColorSystem = { ...result.dna.colors, ...patch };
   if (patch.primary) colors.onPrimary = readableOn(patch.primary);
-  const dna = { ...result.dna, colors };
+  // Tonal scales, states and shadows are derived from the palette, so they must follow the edit.
+  const dna = {
+    ...result.dna,
+    colors,
+    tokens: deriveTokens(colors, result.dna.tokens.surface.style, result.dna.spacing, result.dna.typography),
+  };
   return { dna, markdown: toStyleContractMarkdown(dna), css: toCSSVariables(dna), tailwind: toTailwindTokens(dna) };
 }
 
@@ -39,7 +44,7 @@ export function ColorTweaks({
   return (
     <div className="block tweaks">
       <h3 className="block-title">
-        <span>09</span>Make it yours
+        <span>12</span>Make it yours
       </h3>
       <p className="preview-caption">
         Adjust the brand colors and every download updates to match. Text and surfaces stay as designed.

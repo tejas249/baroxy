@@ -1,4 +1,4 @@
-import type { ColorSystem, FontPairing, MotionSystem, SpacingSystem, DesignPreset } from "./types.js";
+import type { ColorSystem, FontPairing, MotionSystem, SpacingSystem, DesignPreset, SurfaceStyle } from "./types.js";
 import { SPACING_SYSTEMS } from "./spacing.js";
 import { MOTION_SYSTEMS } from "./motion.js";
 
@@ -258,10 +258,54 @@ const ROWS: Row[] = [
   ["signal-orange", "Signal Orange", "Industrial design and hardware", ["bold", "technical"], ["hardware", "industrial", "iot", "devices"], "light", ["#f1f1ee", "#ffffff", "#131313", "#62625e", "#d3d3cd"], ["#ff5b04", "#131313", "#0e7c86"], ["Chivo", [700, 800]], ["Chivo", [400, 500]], "cd", "cr", "safety orange, spec sheets, die-cast"],
   ["quiet-hours", "Quiet Hours", "Focus and deep-work tools", ["calm", "minimal"], ["productivity", "focus", "tools", "writing"], "dark", ["#121411", "#1a1d18", "#e9ece4", "#8a9282", "#2a2f27"], ["#b7c98a", "#e3b778", "#9fb8a6"], ["Newsreader", [500, 600]], ["Public Sans", [400, 500]], "sa", "sm", "dim lamp, moss, one task at a time"],
   ["pixel-playground", "Pixel Playground", "Indie game studios and tools", ["playful", "bold"], ["gaming", "indie", "tools", "game dev"], "light", ["#fdf6e3", "#ffffff", "#232130", "#6b6880", "#e6dcc0"], ["#ef476f", "#06d6a0", "#ffd166"], ["Gabarito", [600, 800]], ["Figtree", [400, 500]], "bc", "bo", "sprites, jam week, chunky shadows"],
+
+  // ───────── Current UI trends: bento, glass, gradient, brutalist ─────────
+  ["bento-light", "Bento Light", "Bento-grid product pages", ["modern", "minimal", "premium"], ["saas", "consumer", "apps", "product"], "light", ["#f5f5f7", "#ffffff", "#1d1d1f", "#6e6e73", "#e1e1e6"], ["#0066d6", "#1d1d1f", "#d97706"], ["Onest", [600, 700]], ["Onest", [400, 500]], "rf", "sm", "tidy rounded tiles, one confident blue"],
+  ["aurora-glass", "Aurora Glass", "Frosted panels over a night sky", ["modern", "premium", "bold"], ["ai", "saas", "platform", "startup"], "dark", ["#06070d", "#0f1120", "#f1f3ff", "#a0a6cc", "#252848"], ["#6ea8fe", "#5eead4", "#f9a8d4"], ["Sora", [600, 700]], ["Albert Sans", [400, 500]], "sa", "sm", "frosted glass over a deep gradient sky"],
+  ["editorial-brutal", "Editorial Brutal", "Graphic design studio brutalism", ["bold", "playful", "minimal"], ["creative", "studio", "agency", "portfolio"], "light", ["#f4f0e8", "#ffffff", "#111111", "#55524a", "#111111"], ["#e8321a", "#111111", "#2547ff"], ["Bricolage Grotesque", [800]], ["IBM Plex Mono", [400, 500]], "bc", "cr", "thick black outlines, hard shadows, loud type"],
+  ["clay-soft", "Clay Soft", "Claymorphism, puffy friendly UI", ["playful", "warm", "modern"], ["consumer", "kids", "education", "apps"], "light", ["#eef1fb", "#ffffff", "#232846", "#646b92", "#d6dcf0"], ["#2f6df6", "#e5447a", "#e89b12"], ["Nunito", [700, 800]], ["Nunito Sans", [400, 500]], "pw", "bo", "puffy tiles, candy colours, tap-me buttons"],
+  ["mesh-sunset", "Mesh Sunset", "Warm gradient mesh landing pages", ["warm", "bold", "modern"], ["consumer", "lifestyle", "creative", "apps"], "light", ["#fff6f0", "#ffffff", "#2a1420", "#7a5461", "#f2d8cf"], ["#d9461f", "#8a2d62", "#e69500"], ["Fraunces", [600, 800]], ["Albert Sans", [400, 500]], "sa", "sm", "golden hour glow on soft paper"],
+  ["midnight-mint", "Midnight Mint", "Dark fintech with a fresh accent", ["modern", "technical", "calm"], ["fintech", "saas", "data", "crypto"], "dark", ["#07110f", "#0d1c19", "#e6f6f1", "#93b6ac", "#1a332d"], ["#34d3a1", "#38bdf8", "#fbbf24"], ["Manrope", [600, 800]], ["Manrope", [400, 500]], "tt", "sn", "deep teal night with a mint pulse"],
+  ["paper-ink", "Paper & Ink", "Long-form editorial reading", ["minimal", "calm", "premium"], ["media", "publishing", "writing", "newsletter"], "light", ["#faf7f2", "#ffffff", "#1a1a1a", "#66625a", "#e3ddd1"], ["#1a1a1a", "#b83a0a", "#1d4ed8"], ["Newsreader", [500, 700]], ["Source Sans 3", [400, 500]], "ge", "cr", "warm paper, black ink, one red pen"],
+  ["sky-dashboard", "Sky Dashboard", "Clean analytics and admin", ["modern", "trustworthy", "calm"], ["saas", "analytics", "b2b", "admin"], "light", ["#f5f7fb", "#ffffff", "#0f172a", "#5b6a82", "#dde4ee"], ["#0369a1", "#0f172a", "#d97706"], ["Plus Jakarta Sans", [600, 700]], ["Plus Jakarta Sans", [400, 500]], "tt", "sm", "calm blues, soft cards, numbers that breathe"],
+  ["neon-grid", "Neon Grid", "Gaming and creator tools after dark", ["bold", "energetic", "modern"], ["gaming", "creator", "tools", "streaming"], "dark", ["#09090b", "#111114", "#fafafa", "#a1a1aa", "#27272a"], ["#a3e635", "#22d3ee", "#fb7185"], ["Space Grotesk", [600, 700]], ["DM Sans", [400, 500]], "sd", "cr", "acid lime on near-black, scanline sharp"],
+  ["terracotta-bento", "Terracotta Bento", "Warm bento tiles with earthy colour", ["warm", "modern", "minimal"], ["lifestyle", "food", "home", "consumer"], "light", ["#f6efe7", "#fffaf4", "#2b1d16", "#80614f", "#e7d7c6"], ["#b84a24", "#3d5a4a", "#d98f1f"], ["Fraunces", [600, 700]], ["DM Sans", [400, 500]], "rf", "sm", "clay tiles, olive leaves, a sunlit shelf"],
+  ["graphite-pro", "Graphite Pro", "Pro tools in graphite and amber", ["technical", "premium", "minimal"], ["dev", "tools", "design", "productivity"], "dark", ["#0f1012", "#17181b", "#ececee", "#9093a0", "#27292e"], ["#ff8a3d", "#6ea8fe", "#34d399"], ["Hanken Grotesk", [600, 700]], ["Hanken Grotesk", [400, 500]], "cd", "sn", "graphite panels with a single warm signal"],
+  ["blossom-gradient", "Blossom Gradient", "Friendly consumer app with a gradient glow", ["playful", "warm", "energetic"], ["consumer", "social", "lifestyle", "apps"], "light", ["#fff5f8", "#ffffff", "#2b1520", "#85546a", "#f5d4df"], ["#d4155f", "#0f8f8e", "#e58a00"], ["Outfit", [600, 700]], ["Outfit", [400, 500]], "pw", "bo", "bubblegum glow, rounded everything, joyful"],
 ];
 
-export const DESIGN_PRESETS: readonly DesignPreset[] = ROWS.map(
-  ([id, name, inspiredBy, moods, industries, mode, pal, brand, head, body, sp, mo, personality]): DesignPreset => {
+// Surface style per preset: explicit for the trend presets, otherwise inferred from the radius
+// system, mood and canvas so the whole library gets a coherent depth language.
+const SURFACE_OVERRIDES: Record<string, SurfaceStyle> = {
+  "bento-light": "soft",
+  "aurora-glass": "glass",
+  "editorial-brutal": "brutal",
+  "clay-soft": "soft",
+  "mesh-sunset": "gradient",
+  "midnight-mint": "glass",
+  "paper-ink": "flat",
+  "sky-dashboard": "soft",
+  "neon-grid": "gradient",
+  "terracotta-bento": "soft",
+  "graphite-pro": "flat",
+  "blossom-gradient": "gradient",
+  "aurora-glow": "gradient",
+  "street-acid": "brutal",
+  "pixel-playground": "brutal",
+};
+
+function surfaceFor(id: string, mode: "light" | "dark", moods: string[], sp: string): SurfaceStyle {
+  const override = SURFACE_OVERRIDES[id];
+  if (override) return override;
+  if (sp === "bc" && moods.includes("bold")) return "brutal";
+  if (sp === "pw" || sp === "sa" || sp === "rf") return "soft";
+  if (mode === "dark" && (moods.includes("modern") || moods.includes("technical") || moods.includes("bold"))) return "glass";
+  if (sp === "an") return "gradient";
+  return "flat";
+}
+
+function rowToPreset([id, name, inspiredBy, moods, industries, mode, pal, brand, head, body, sp, mo, personality]: Row): DesignPreset {
+  {
     const [background, surface, text, muted, border] = pal;
     const [primary, secondary, accent] = brand;
     const lighter = luminance(background) >= luminance(text) ? background : text;
@@ -295,9 +339,61 @@ export const DESIGN_PRESETS: readonly DesignPreset[] = ROWS.map(
       typography: { name: `${name} Type`, heading: face(head), body: face(body), personality },
       spacing: spacingByKey(sp),
       motion: motionByKey(mo),
+      surface: surfaceFor(id, mode, moods, sp),
     };
   }
-);
+}
+
+export const DESIGN_PRESETS: readonly DesignPreset[] = ROWS.map(rowToPreset);
+
+export interface DraftPresetInput {
+  id: string;
+  name: string;
+  inspiredBy: string;
+  moods: string[];
+  industries: string[];
+  mode: "light" | "dark";
+  palette: { background: string; surface: string; text: string; muted: string; border: string };
+  brand: { primary: string; secondary: string; accent: string };
+  headingFont: string;
+  headingWeights: number[];
+  bodyFont: string;
+  bodyWeights: number[];
+  spacing: keyof typeof SP;
+  motion: keyof typeof MO;
+  personality: string;
+}
+
+const HEX6 = /^#[0-9a-fA-F]{6}$/;
+
+/**
+ * Turns a drafted preset (for example from the offline drafting script) into a real preset so it
+ * can be run through `auditPreset`. Throws on malformed input instead of guessing.
+ */
+export function draftToPreset(d: DraftPresetInput): DesignPreset {
+  const colours = [...Object.values(d.palette), ...Object.values(d.brand)];
+  if (!colours.every((c) => HEX6.test(c))) throw new Error("All colours must be #rrggbb hex values.");
+  if (!d.id || !/^[a-z0-9-]+$/.test(d.id)) throw new Error("id must be lowercase letters, numbers and dashes.");
+  if (!SP[d.spacing] || !MO[d.motion]) throw new Error("Unknown spacing or motion key.");
+  if (d.mode !== "light" && d.mode !== "dark") throw new Error("mode must be light or dark.");
+  const w = (ws: number[]) => (ws.length && ws.every((n) => Number.isInteger(n) && n >= 100 && n <= 900) ? ws : [400, 600]);
+  const p = d.palette;
+  return rowToPreset([
+    d.id,
+    d.name,
+    d.inspiredBy,
+    d.moods,
+    d.industries,
+    d.mode,
+    [p.background, p.surface, p.text, p.muted, p.border],
+    [d.brand.primary, d.brand.secondary, d.brand.accent],
+    [d.headingFont, w(d.headingWeights)],
+    [d.bodyFont, w(d.bodyWeights)],
+    d.spacing,
+    d.motion,
+    d.personality,
+  ]);
+}
 
 function hueOf(hex: string): number {
   const [r, g, b] = toRgb(hex).map((v) => v / 255);

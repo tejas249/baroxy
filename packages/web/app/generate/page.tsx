@@ -354,7 +354,7 @@ export default function GeneratePage() {
 
   function sendFeedback(helpful: boolean) {
     setFeedback(helpful ? "yes" : "no");
-    track("feedback", { helpful });
+    track("feedback", { helpful, preset: result?.dna.preset.id ?? "unknown" });
   }
 
   function goTo(i: number) {
