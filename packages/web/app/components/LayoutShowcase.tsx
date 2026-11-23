@@ -23,6 +23,11 @@ export function LayoutShowcase({ dna }: { dna: DesignDNA }) {
   const [layout, setLayout] = useState<Layout>("landing");
   const style = useMemo(() => varsFrom(dna), [dna]);
   const name = dna.brief.name || "Your product";
+  const audience = (dna.brief.audience || "everyone").trim();
+  const tone = dna.brief.mood[0] || "considered";
+  // Copy is built from the user's own brief, so previews differ per project and never read as boilerplate.
+  const headline = `${name}, made for ${audience.charAt(0).toLowerCase()}${audience.slice(1)}.`;
+  const subhead = `A ${tone} ${(dna.brief.industry || "product").toLowerCase()} experience, styled with ${dna.preset.name}.`;
 
   return (
     <div className="ls-wrap">
@@ -46,8 +51,8 @@ export function LayoutShowcase({ dna }: { dna: DesignDNA }) {
             </nav>
             <header className="ls-hero">
               <span className="ls-badge">New · {dna.preset.name}</span>
-              <h4>{dna.brief.industry ? `${dna.brief.industry}, done with intent.` : "Built with intent."}</h4>
-              <p>Every colour, radius and shadow on this page comes from your Design DNA, nothing is a default.</p>
+              <h4>{headline}</h4>
+              <p>{subhead}</p>
               <div className="ls-row">
                 <button type="button" className="ls-btn ls-btn--primary">Start free</button>
                 <button type="button" className="ls-btn ls-btn--secondary">See how it works</button>

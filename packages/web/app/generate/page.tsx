@@ -24,6 +24,7 @@ import { DesignSample } from "../components/DesignSample";
 import { ShareLink } from "../components/ShareLink";
 import { ColorTweaks } from "../components/ColorTweaks";
 import { AiTools } from "../components/AiTools";
+import { CompareTakes, type Take } from "../components/CompareTakes";
 import { aiStatus, callAi } from "../../lib/aiClient";
 
 type FieldKey = "name" | "industry" | "audience" | "mood" | "references";
@@ -171,6 +172,9 @@ export default function GeneratePage() {
   const [original, setOriginal] = useState<GenerateResult | null>(null);
   const [recent, setRecent] = useState<RecentDesign[]>([]);
   const [aiOn, setAiOn] = useState(false);
+  const [compare, setCompare] = useState<Take[] | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
   const [sentence, setSentence] = useState("");
   const [parsing, setParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
@@ -208,7 +212,8 @@ export default function GeneratePage() {
   }, []);
 
   useEffect(() => {
-    if (phase === "ask") inputRef.current?.focus();
+    // Not on the first step: focusing the name field on load would pop the keyboard over the sentence box.
+    if (phase === "ask" && step > 0) inputRef.current?.focus();
   }, [phase, step]);
 
   useEffect(() => {
@@ -246,6 +251,7 @@ export default function GeneratePage() {
   async function startBuild(nextVariant = variant, brief = { name, industry, audience, mood, references }) {
     setError(null);
     setFeedback(null);
+    setCompare(null);
     setShareUrl(null);
     setShareError(null);
     setBuildPct(0);
@@ -345,6 +351,54 @@ export default function GeneratePage() {
     startBuild(r.variant, { name: r.name, industry: r.industry, audience: r.audience, mood: r.mood, references: r.references });
   }
 
+  async function openCompare() {
+    setComparing(true);
+    setCompareError(null);
+    const brief = { name, industry, audience, mood, references };
+    try {
+      // Ask for more takes than we show: different takes can land on the same preset, and a
+      // comparison of identical designs is useless, so keep the first three distinct presets.
+      const variants = [variant, ...Array.from({ length: 5 }, (_, i) => variant + i + 1)];
+      const all = await Promise.all(
+        variants.map(async (v) => {
+          const res = await fetch("/api/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...brief, variant: v }),
+          });
+          if (!res.ok) throw new Error(await readError(res));
+          return { result: (await res.json()) as GenerateResult, variant: v } satisfies Take;
+        })
+      );
+      const seen = new Set<string>();
+      const distinct = all.filter((t) => (seen.has(t.result.dna.preset.id) ? false : (seen.add(t.result.dna.preset.id), true))).slice(0, 3);
+      setCompare(distinct);
+      track("compare_takes", { distinct: distinct.length });
+    } catch (err) {
+      setCompareError(err instanceof Error ? err.message : "Could not load the takes");
+    } finally {
+      setComparing(false);
+    }
+  }
+
+  function pickTake(take: GenerateResult, v: number) {
+    setResult(take);
+    setOriginal(take);
+    setVariant(v);
+    setShareUrl(null);
+    setCompare(null);
+    track("pick_take", { take: v });
+  }
+
+  const compareSection = (
+    <>
+      {compareError && <p className="error" role="alert">{compareError}</p>}
+      {compare && (
+        <CompareTakes takes={compare} currentVariant={variant} name={name} onPick={pickTake} />
+      )}
+    </>
+  );
+
   function tryAnotherTake() {
     const next = variant + 1;
     setVariant(next);
@@ -383,6 +437,7 @@ export default function GeneratePage() {
   }
 
   function startOver() {
+    setCompare(null);
     setVariant(0);
     setFeedback(null);
     setPhase("ask");
@@ -450,20 +505,9 @@ export default function GeneratePage() {
             <form className="studio-main" onSubmit={handleSubmit}>
               {phase === "ask" && cur ? (
                 <div className="wiz-body" key={step}>
-                  <h2 className="wiz-title">{cur.title}</h2>
-                  <p className="wiz-hint">{cur.hint}</p>
-                  <input
-                    ref={inputRef}
-                    className="wiz-input"
-                    value={values[cur.key]}
-                    onChange={(e) => setters[cur.key](e.target.value)}
-                    placeholder={cur.placeholder}
-                    aria-label={cur.title}
-                    autoComplete="off"
-                  />
                   {step === 0 && aiOn && (
-                    <div className="quick-ai">
-                      <label htmlFor="sentence">Or describe it in a sentence</label>
+                    <div className="quick-ai quick-ai--top">
+                      <label htmlFor="sentence">Describe it in a sentence <em>(fastest)</em></label>
                       <div className="quick-ai-row">
                         <textarea
                           id="sentence"
@@ -479,8 +523,20 @@ export default function GeneratePage() {
                         </button>
                       </div>
                       {parseError && <p className="error" role="alert">{parseError}</p>}
+                      <p className="quick-or"><span>or answer a few quick questions</span></p>
                     </div>
                   )}
+                  <h2 className="wiz-title">{cur.title}</h2>
+                  <p className="wiz-hint">{cur.hint}</p>
+                  <input
+                    ref={inputRef}
+                    className="wiz-input"
+                    value={values[cur.key]}
+                    onChange={(e) => setters[cur.key](e.target.value)}
+                    placeholder={cur.placeholder}
+                    aria-label={cur.title}
+                    autoComplete="off"
+                  />
                   {step === 0 && recent.length > 0 && (
                     <div className="recent" aria-label="Recent designs">
                       <p>Pick up where you left off</p>
@@ -698,10 +754,14 @@ export default function GeneratePage() {
             <button type="button" className="cta-button cta-button--ghost" onClick={tryAnotherTake}>
               <ArrowCounterClockwise size={16} weight="bold" /> Try another take
             </button>
+            <button type="button" className="cta-button cta-button--ghost" onClick={openCompare} disabled={comparing}>
+              {comparing ? <CircleNotch size={16} weight="bold" className="spin" /> : <Sparkle size={16} weight="duotone" />} Compare 3 takes
+            </button>
             <button type="button" className="cta-button cta-button--ghost" onClick={() => goTo(REVIEW)}>
               <PencilSimpleLine size={16} weight="bold" /> Tweak my brief
             </button>
           </div>
+          {compareSection}
         </section>
       )}
 
@@ -722,17 +782,21 @@ export default function GeneratePage() {
                 ) : null
               )}
             </div>
+            <button type="button" className="cta-button cta-button--ghost cta-button--small" onClick={openCompare} disabled={comparing}>
+              Compare takes
+            </button>
             <button type="button" className="cta-button cta-button--ghost cta-button--small" onClick={startOver}>
               <ArrowCounterClockwise size={14} weight="bold" /> Start over
             </button>
           </div>
 
-          <DnaPreview result={result}>
+          {compareSection}
+          <DnaPreview result={result} onShareClick={() => document.getElementById("share")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
             {aiOn && (
               <AiTools brief={{ name, industry, audience, mood, references, variant }} onRefined={applyRefined} />
             )}
             {original && <ColorTweaks result={result} original={original} onChange={setResult} />}
-            <div className="share-block">
+            <div className="share-block" id="share">
               {!shareUrl && (
                 <>
                   <label className="checkbox-label">

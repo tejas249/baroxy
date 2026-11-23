@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { DownloadSimple, FileZip, Copy, Check, Moon, Sun } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { DownloadSimple, FileZip, Copy, Check, Moon, Sun, LinkSimple } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
 import { deriveTokens, TONAL_STEPS, toComponentCSS, type DesignDNA } from "@baroxy/core";
 import { DesignSample } from "./DesignSample";
@@ -34,7 +34,7 @@ function BlockTitle({ n, children }: { n: string; children: ReactNode }) {
   );
 }
 
-export function DnaPreview({ result, children }: { result: GenerateResult; children?: ReactNode }) {
+export function DnaPreview({ result, children, onShareClick }: { result: GenerateResult; children?: ReactNode; onShareClick?: () => void }) {
   const { dna } = result;
   const { colors } = dna;
   const roles: { label: string; value: string }[] = [
@@ -52,15 +52,35 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
   ];
   const [altCanvas, setAltCanvas] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [barVisible, setBarVisible] = useState(false);
+  // The quick-action bar floats while any part of the result is on screen, then gets out of the way.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setBarVisible(entry.isIntersecting), { rootMargin: "-120px 0px -80px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const sampleColors = altCanvas ? deriveAlternateColors(colors) : colors;
   const showcaseDna: DesignDNA = altCanvas && dna.tokens
     ? { ...dna, colors: sampleColors, tokens: deriveTokens(sampleColors, dna.tokens.surface.style, dna.spacing, dna.typography) }
     : dna;
+  async function copyRules() {
+    try {
+      await navigator.clipboard.writeText(toAgentRules(dna));
+      setCopiedRules(true);
+      track("copy_rules", { from: "bar" });
+      setTimeout(() => setCopiedRules(false), 2000);
+    } catch {
+      setCopiedRules(false);
+    }
+  }
   const otherMode = colors.mode === "light" ? "dark" : "light";
   const fontLinks = Array.from(new Set([dna.typography.heading.googleFontUrl, dna.typography.body.googleFontUrl]));
 
   return (
-    <section className="preview">
+    <section className="preview" ref={sectionRef}>
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       {fontLinks.map((href) => (
@@ -95,8 +115,47 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
         Live sample rendered with your tokens: {dna.typography.heading.family}, {dna.colors.mode} canvas, {dna.spacing.name.toLowerCase()} radius, {dna.motion.name.toLowerCase()} motion. Hover the buttons.
       </p>
 
-      <div className="block">
-        <BlockTitle n="01">Typography · {dna.typography.name}</BlockTitle>
+      <div className={`action-bar ${barVisible ? "action-bar--on" : ""}`} role="toolbar" aria-label="Quick actions">
+        <button type="button" className="action-bar-main" onClick={() => { download("design-dna.zip", buildZip(exportFiles(result)), "application/zip"); track("download", { file: "zip", from: "bar" }); }}>
+          <FileZip size={16} weight="bold" /> Download all
+        </button>
+        <button type="button" onClick={copyRules}>
+          {copiedRules ? <Check size={16} weight="bold" /> : <Copy size={16} weight="duotone" />} {copiedRules ? "Copied" : "Copy rules"}
+        </button>
+        {onShareClick && (
+          <button type="button" onClick={onShareClick}>
+            <LinkSimple size={16} weight="duotone" /> Share
+          </button>
+        )}
+      </div>
+
+      <div className="three-steps">
+        <h3>Use it in 3 steps</h3>
+        <ol>
+          <li>
+            <strong>Download</strong> everything as one zip and unzip it into your project as <code>design-dna/</code>.
+          </li>
+          <li>
+            <strong>Import</strong> the tokens in your global stylesheet:
+            <code>@import &quot;./design-dna/tokens.css&quot;;</code>
+          </li>
+          <li>
+            <strong>Tell your agent</strong> to follow it: paste <code>AGENT_RULES.md</code> into <code>CLAUDE.md</code>, then run{" "}
+            <code>npx @baroxy/cli check</code>.
+          </li>
+        </ol>
+      </div>
+
+      {dna.tokens && (
+        <details className="block block--fold" open>
+          <summary><BlockTitle n="01">Real layouts</BlockTitle></summary>
+          <p className="preview-caption">Your tokens on the screens people actually build. Toggle the canvas above to see the {otherMode} counterpart.</p>
+          <LayoutShowcase dna={showcaseDna} />
+        </details>
+      )}
+
+      <details className="block block--fold" open>
+        <summary><BlockTitle n="02">Typography · {dna.typography.name}</BlockTitle></summary>
         <p
           style={{
             fontFamily: `"${dna.typography.heading.family}", sans-serif`,
@@ -112,10 +171,10 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
         <p style={{ fontFamily: `"${dna.typography.body.family}", sans-serif`, margin: 0 }}>
           Body set in {dna.typography.body.family}. {dna.typography.personality}.
         </p>
-      </div>
+      </details>
 
-      <div className="block">
-        <BlockTitle n="02">Colour · {colors.mode} canvas</BlockTitle>
+      <details className="block block--fold" open>
+        <summary><BlockTitle n="03">Colour · {colors.mode} canvas</BlockTitle></summary>
         <div className="swatches">
           {roles.map((r) => (
             <div key={r.label} className="swatch">
@@ -148,44 +207,44 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
             <div key={i} className="neutral-chip" style={{ background: c }} title={c} />
           ))}
         </div>
-      </div>
+      </details>
 
-      <div className="block">
-        <BlockTitle n="03">Spacing &amp; radius · {dna.spacing.name}</BlockTitle>
+      <details className="block block--fold">
+        <summary><BlockTitle n="04">Spacing &amp; radius · {dna.spacing.name}</BlockTitle></summary>
         <div className="scale-row">
           {dna.spacing.scale.map((v, i) => (
             <div key={i} className="scale-box" style={{ width: `${v * 16}px`, borderRadius: dna.spacing.radius.sm }} />
           ))}
         </div>
-      </div>
+      </details>
 
-      <div className="block">
-        <BlockTitle n="04">Motion · {dna.motion.name}</BlockTitle>
+      <details className="block block--fold">
+        <summary><BlockTitle n="05">Motion · {dna.motion.name}</BlockTitle></summary>
         <MotionDemo easing={dna.motion.easing} duration={dna.motion.durations.base} accent={dna.colors.accent} />
-      </div>
+      </details>
 
-      <div className="block">
-        <BlockTitle n="05">Signature details (mandatory)</BlockTitle>
+      <details className="block block--fold">
+        <summary><BlockTitle n="06">Signature details (mandatory)</BlockTitle></summary>
         <ul>
           {dna.signatureDetails.map((d) => (
             <li key={d}>{d}</li>
           ))}
         </ul>
-      </div>
+      </details>
 
-      <div className="block">
-        <BlockTitle n="06">Forbidden</BlockTitle>
+      <details className="block block--fold">
+        <summary><BlockTitle n="07">Forbidden</BlockTitle></summary>
         <ul>
           {dna.forbidden.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
-      </div>
+      </details>
 
       {dna.tokens && (
         <>
-          <div className="block">
-            <BlockTitle n="07">Tonal scales</BlockTitle>
+          <details className="block block--fold">
+            <summary><BlockTitle n="08">Tonal scales</BlockTitle></summary>
             <p className="preview-caption">Eleven even steps per brand colour, generated in OKLCH. Your exact brand colour is kept at its natural step.</p>
             {(["primary", "secondary", "accent"] as const).map((k) => (
               <div className="scale-strip" key={k}>
@@ -197,10 +256,10 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
                 </div>
               </div>
             ))}
-          </div>
+          </details>
 
-          <div className="block">
-            <BlockTitle n="08">Surface &amp; depth · {dna.tokens.surface.style}</BlockTitle>
+          <details className="block block--fold">
+            <summary><BlockTitle n="09">Surface &amp; depth · {dna.tokens.surface.style}</BlockTitle></summary>
             <p className="preview-caption">{dna.tokens.surface.description}</p>
             <div className="elev-row" style={{ background: dna.tokens.gradients.mesh, backgroundColor: colors.background }}>
               {(["sm", "md", "lg", "xl"] as const).map((k) => (
@@ -223,13 +282,8 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
               <div style={{ background: dna.tokens.gradients.brand, color: colors.onPrimary, borderRadius: dna.spacing.radius.md }}>brand gradient</div>
               <div style={{ background: dna.tokens.gradients.glow, backgroundColor: colors.surface, color: colors.text, borderRadius: dna.spacing.radius.md, border: `1px solid ${colors.border}` }}>glow</div>
             </div>
-          </div>
+          </details>
 
-          <div className="block">
-            <BlockTitle n="09">Real layouts</BlockTitle>
-            <p className="preview-caption">Your tokens on the screens people actually build. Toggle the canvas above to see the {otherMode} counterpart.</p>
-            <LayoutShowcase dna={showcaseDna} />
-          </div>
         </>
       )}
 
@@ -266,8 +320,8 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
         </button>
       </div>
 
-      <div className="block">
-        <BlockTitle n="10">Paste into your agent</BlockTitle>
+      <details className="block block--fold">
+        <summary><BlockTitle n="10">Paste into your agent</BlockTitle></summary>
         <p className="preview-caption">
           Add this to <code>CLAUDE.md</code>, <code>AGENTS.md</code> or <code>.cursorrules</code> (also in the zip as{" "}
           <code>AGENT_RULES.md</code>) so every session follows your Design DNA.
@@ -293,7 +347,7 @@ export function DnaPreview({ result, children }: { result: GenerateResult; child
         <p className="preview-caption">
           Badge for your README: <code>[![Designed with Baroxy](https://img.shields.io/badge/design-Baroxy-black)](https://baroxy.xyz)</code>
         </p>
-      </div>
+      </details>
 
       {children}
     </section>

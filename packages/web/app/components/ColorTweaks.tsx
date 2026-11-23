@@ -42,10 +42,12 @@ export function ColorTweaks({
 }) {
   const edited = KEYS.some(({ key }) => result.dna.colors[key] !== original.dna.colors[key]);
   return (
-    <div className="block tweaks">
-      <h3 className="block-title">
-        <span>12</span>Make it yours
-      </h3>
+    <details className="block block--fold tweaks">
+      <summary>
+        <h3 className="block-title">
+          <span>12</span>Make it yours
+        </h3>
+      </summary>
       <p className="preview-caption">
         Adjust the brand colors and every download updates to match. Text and surfaces stay as designed.
       </p>
@@ -73,7 +75,7 @@ export function ColorTweaks({
           Edited colors apply to your downloads. Share links always use the generated palette.
         </p>
       )}
-    </div>
+    </details>
   );
 }
 
